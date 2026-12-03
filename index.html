@@ -1,1 +1,92 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cointech Innovations | Private Team</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  font-family:Arial,sans-serif;
+  color:#f3f6fc;
+  background:radial-gradient(circle at top,#15366b,#080e1b 65%);
+}
+.login{
+  width:100%;
+  max-width:420px;
+  padding:38px 28px;
+  border:1px solid #29466e;
+  border-radius:20px;
+  background:#101b2e;
+  box-shadow:0 20px 60px #0008;
+}
+.logo{
+  width:62px;height:62px;
+  margin:0 auto 18px;
+  display:grid;place-items:center;
+  border-radius:17px;
+  background:linear-gradient(135deg,#2563eb,#06b6d4);
+  font-size:27px;font-weight:bold;
+}
+h1{text-align:center;font-size:25px}
+.sub{
+  text-align:center;color:#9eacc3;
+  font-size:13px;margin:10px 0 30px;
+}
+label{display:block;margin:17px 0 8px;font-size:13px}
+input{
+  width:100%;padding:14px;
+  color:white;background:#0b1424;
+  border:1px solid #30425e;
+  border-radius:9px;outline:none;
+}
+input:focus{border-color:#3b82f6}
+button{
+  width:100%;padding:15px;margin-top:25px;
+  color:white;font-weight:bold;font-size:15px;
+  border:0;border-radius:9px;
+  background:linear-gradient(90deg,#2563eb,#0891b2);
+}
+.note{
+  text-align:center;color:#8292aa;
+  font-size:12px;margin-top:25px;line-height:1.6;
+}
+</style>
+</head>
+<body>
+<div class="login">
+  <div class="logo">C</div>
+  <h1>Cointech Innovations</h1>
+  <p class="sub">Private Team Assistant</p>
+
+  <form id="loginForm">
+    <label for="email">Email Address</label>
+    <input id="email" type="email"
+      placeholder="Enter your email" required>
+
+    <label for="password">Password</label>
+    <input id="password" type="password"
+      placeholder="Enter your password" required>
+
+    <button type="submit">Sign In</button>
+  </form>
+
+  <p class="note">
+    Secure Private Team Workspace<br>
+    © 2026 Cointech Innovations
+  </p>
+</div>
+<script>
+document.getElementById("loginForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  alert("Login system is not connected yet. Supabase Authentication will be added next.");
+});
+</script>
+</body>
+</html>
