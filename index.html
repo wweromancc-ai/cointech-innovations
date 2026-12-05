@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cointech Innovations | Private Team</title>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{
@@ -52,41 +53,153 @@ button{
   color:white;font-weight:bold;font-size:15px;
   border:0;border-radius:9px;
   background:linear-gradient(90deg,#2563eb,#0891b2);
+  cursor:pointer;
 }
+button:disabled{opacity:.6;cursor:wait}
 .note{
   text-align:center;color:#8292aa;
   font-size:12px;margin-top:25px;line-height:1.6;
 }
+#message{
+  margin-top:18px;
+  text-align:center;
+  font-size:13px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.success{color:#4ade80}
+.error{color:#f87171}
+#signedIn{display:none;text-align:center}
+#signOut{margin-top:20px}
 </style>
 </head>
+
 <body>
 <div class="login">
   <div class="logo">C</div>
+
   <h1>Cointech Innovations</h1>
   <p class="sub">Private Team Assistant</p>
 
   <form id="loginForm">
     <label for="email">Email Address</label>
     <input id="email" type="email"
-      placeholder="Enter your email" required>
+      placeholder="Enter your email"
+      autocomplete="username" required>
 
     <label for="password">Password</label>
     <input id="password" type="password"
-      placeholder="Enter your password" required>
+      placeholder="Enter your password"
+      autocomplete="current-password" required>
 
-    <button type="submit">Sign In</button>
+    <button id="loginButton" type="submit">Sign In</button>
   </form>
+
+  <div id="signedIn">
+    <p class="success">You are signed in successfully.</p>
+    <p id="userEmail" style="margin-top:12px;color:#9eacc3"></p>
+    <button id="signOut" type="button">Sign Out</button>
+  </div>
+
+  <p id="message" role="status" aria-live="polite"></p>
 
   <p class="note">
     Secure Private Team Workspace<br>
     © 2026 Cointech Innovations
   </p>
 </div>
-<script>
-document.getElementById("loginForm").addEventListener("submit",function(e){
+
+<script type="module">
+import { createClient }
+from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL =
+  "https://okhcorducrafjwxvayyr.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_463fGGmfbYqAc4fOJMzzOg_MgjnJdjg";
+
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const form = document.getElementById("loginForm");
+const button = document.getElementById("loginButton");
+const message = document.getElementById("message");
+const signedIn = document.getElementById("signedIn");
+const userEmail = document.getElementById("userEmail");
+
+function showSignedIn(email) {
+  form.style.display = "none";
+  signedIn.style.display = "block";
+  userEmail.textContent = email || "";
+  message.textContent = "";
+}
+
+function showLogin() {
+  form.style.display = "block";
+  signedIn.style.display = "none";
+  userEmail.textContent = "";
+}
+
+form.addEventListener("submit", async function(e) {
   e.preventDefault();
-  alert("Login system is not connected yet. Supabase Authentication will be added next.");
+
+  button.disabled = true;
+  button.textContent = "Signing In...";
+  message.className = "";
+  message.textContent = "Checking your account...";
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  try {
+    const { data, error } =
+      await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    if (error) throw error;
+
+    showSignedIn(data.user.email);
+    message.className = "success";
+    message.textContent =
+      "Authentication successful. Your private session is active.";
+
+  } catch (error) {
+    message.className = "error";
+    message.textContent = error.message ||
+      "Login failed. Please try again.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Sign In";
+  }
 });
+
+document.getElementById("signOut").addEventListener("click",
+  async function() {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      message.className = "error";
+      message.textContent = error.message;
+      return;
+    }
+
+    showLogin();
+    message.className = "success";
+    message.textContent = "You have signed out.";
+  }
+);
+
+const { data: sessionData } =
+  await supabase.auth.getSession();
+
+if (sessionData.session) {
+  showSignedIn(sessionData.session.user.email);
+}
 </script>
 </body>
 </html>
