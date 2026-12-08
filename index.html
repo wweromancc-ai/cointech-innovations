@@ -9,29 +9,19 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{
-  min-height:100vh;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-  font-family:Arial,sans-serif;
-  color:#f3f6fc;
+  min-height:100vh;display:flex;align-items:center;
+  justify-content:center;padding:20px;
+  font-family:Arial,sans-serif;color:#f3f6fc;
   background:radial-gradient(circle at top,#15366b,#080e1b 65%);
 }
 .login{
-  width:100%;
-  max-width:420px;
-  padding:38px 28px;
-  border:1px solid #29466e;
-  border-radius:20px;
-  background:#101b2e;
-  box-shadow:0 20px 60px #0008;
+  width:100%;max-width:420px;padding:38px 28px;
+  border:1px solid #29466e;border-radius:20px;
+  background:#101b2e;box-shadow:0 20px 60px #0008;
 }
 .logo{
-  width:62px;height:62px;
-  margin:0 auto 18px;
-  display:grid;place-items:center;
-  border-radius:17px;
+  width:62px;height:62px;margin:0 auto 18px;
+  display:grid;place-items:center;border-radius:17px;
   background:linear-gradient(135deg,#2563eb,#06b6d4);
   font-size:27px;font-weight:bold;
 }
@@ -42,34 +32,35 @@ h1{text-align:center;font-size:25px}
 }
 label{display:block;margin:17px 0 8px;font-size:13px}
 input{
-  width:100%;padding:14px;
-  color:white;background:#0b1424;
-  border:1px solid #30425e;
+  width:100%;padding:14px;color:white;
+  background:#0b1424;border:1px solid #30425e;
   border-radius:9px;outline:none;
 }
 input:focus{border-color:#3b82f6}
 button{
-  width:100%;padding:15px;margin-top:25px;
+  width:100%;padding:15px;margin-top:18px;
   color:white;font-weight:bold;font-size:15px;
   border:0;border-radius:9px;
   background:linear-gradient(90deg,#2563eb,#0891b2);
   cursor:pointer;
 }
 button:disabled{opacity:.6;cursor:wait}
+.secondary{
+  margin-top:12px;background:#1e304c;
+  border:1px solid #30425e;
+}
 .note{
   text-align:center;color:#8292aa;
   font-size:12px;margin-top:25px;line-height:1.6;
 }
 #message{
-  margin-top:18px;
-  text-align:center;
-  font-size:13px;
-  line-height:1.5;
-  overflow-wrap:anywhere;
+  margin-top:18px;text-align:center;
+  font-size:13px;line-height:1.5;overflow-wrap:anywhere;
 }
 .success{color:#4ade80}
 .error{color:#f87171}
-#signedIn{display:none;text-align:center}
+#signedIn,#resetSection{display:none}
+#signedIn{text-align:center}
 #signOut{margin-top:20px}
 </style>
 </head>
@@ -93,6 +84,29 @@ button:disabled{opacity:.6;cursor:wait}
       autocomplete="current-password" required>
 
     <button id="loginButton" type="submit">Sign In</button>
+    <button id="forgotButton" class="secondary" type="button">
+      Forgot Password?
+    </button>
+  </form>
+
+  <form id="resetSection">
+    <p style="text-align:center;color:#9eacc3;margin-bottom:15px">
+      Create Your New Password
+    </p>
+
+    <label for="newPassword">New Password</label>
+    <input id="newPassword" type="password"
+      placeholder="Enter new password"
+      autocomplete="new-password" minlength="8" required>
+
+    <label for="confirmPassword">Confirm New Password</label>
+    <input id="confirmPassword" type="password"
+      placeholder="Confirm new password"
+      autocomplete="new-password" minlength="8" required>
+
+    <button id="updateButton" type="submit">
+      Update Password
+    </button>
   </form>
 
   <div id="signedIn">
@@ -128,28 +142,43 @@ const form = document.getElementById("loginForm");
 const button = document.getElementById("loginButton");
 const message = document.getElementById("message");
 const signedIn = document.getElementById("signedIn");
+const resetSection = document.getElementById("resetSection");
 const userEmail = document.getElementById("userEmail");
 
-function showSignedIn(email) {
-  form.style.display = "none";
-  signedIn.style.display = "block";
-  userEmail.textContent = email || "";
-  message.textContent = "";
+function showMessage(text, type="") {
+  message.textContent = text;
+  message.className = type;
 }
 
 function showLogin() {
   form.style.display = "block";
   signedIn.style.display = "none";
+  resetSection.style.display = "none";
   userEmail.textContent = "";
 }
 
+function showSignedIn(email) {
+  form.style.display = "none";
+  resetSection.style.display = "none";
+  signedIn.style.display = "block";
+  userEmail.textContent = email || "";
+  showMessage("");
+}
+
+function showResetPassword() {
+  form.style.display = "none";
+  signedIn.style.display = "none";
+  resetSection.style.display = "block";
+  showMessage("Enter your new password.");
+}
+
+// Normal sign in
 form.addEventListener("submit", async function(e) {
   e.preventDefault();
 
   button.disabled = true;
   button.textContent = "Signing In...";
-  message.className = "";
-  message.textContent = "Checking your account...";
+  showMessage("Checking your account...");
 
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
@@ -164,36 +193,119 @@ form.addEventListener("submit", async function(e) {
     if (error) throw error;
 
     showSignedIn(data.user.email);
-    message.className = "success";
-    message.textContent =
-      "Authentication successful. Your private session is active.";
+    showMessage("Authentication successful. Your private session is active.","success");
 
   } catch (error) {
-    message.className = "error";
-    message.textContent = error.message ||
-      "Login failed. Please try again.";
+    showMessage(error.message || "Login failed. Please try again.","error");
   } finally {
     button.disabled = false;
     button.textContent = "Sign In";
   }
 });
 
+// Request password reset email
+document.getElementById("forgotButton").addEventListener("click",
+  async function() {
+    const email = document.getElementById("email").value.trim();
+
+    if (!email) {
+      showMessage("Please enter your email address first.","error");
+      document.getElementById("email").focus();
+      return;
+    }
+
+    const forgotButton = document.getElementById("forgotButton");
+    forgotButton.disabled = true;
+    forgotButton.textContent = "Sending...";
+
+    try {
+      const { error } =
+        await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + "/"
+        });
+
+      if (error) throw error;
+
+      showMessage(
+        "If the account is eligible, a password reset email will be sent. Please check your inbox.",
+        "success"
+      );
+
+    } catch (error) {
+      showMessage(error.message || "Unable to send reset email.","error");
+    } finally {
+      forgotButton.disabled = false;
+      forgotButton.textContent = "Forgot Password?";
+    }
+  }
+);
+
+// Save the new password
+resetSection.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const newPassword = document.getElementById("newPassword").value;
+  const confirmPassword = document.getElementById("confirmPassword").value;
+  const updateButton = document.getElementById("updateButton");
+
+  if (newPassword.length < 8) {
+    showMessage("Password must contain at least 8 characters.","error");
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    showMessage("Passwords do not match.","error");
+    return;
+  }
+
+  updateButton.disabled = true;
+  updateButton.textContent = "Updating...";
+
+  try {
+    const { data, error } = await supabase.auth.updateUser({
+      password: newPassword
+    });
+
+    if (error) throw error;
+
+    showSignedIn(data.user?.email);
+    showMessage("Your password has been updated successfully.","success");
+
+  } catch (error) {
+    showMessage(error.message || "Password update failed.","error");
+  } finally {
+    updateButton.disabled = false;
+    updateButton.textContent = "Update Password";
+  }
+});
+
+// Sign out
 document.getElementById("signOut").addEventListener("click",
   async function() {
     const { error } = await supabase.auth.signOut();
 
     if (error) {
-      message.className = "error";
-      message.textContent = error.message;
+      showMessage(error.message,"error");
       return;
     }
 
     showLogin();
-    message.className = "success";
-    message.textContent = "You have signed out.";
+    showMessage("You have signed out.","success");
   }
 );
 
+// Detect password recovery link
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") {
+    showResetPassword();
+  } else if (session && resetSection.style.display !== "block") {
+    showSignedIn(session.user.email);
+  } else if (!session && event === "SIGNED_OUT") {
+    showLogin();
+  }
+});
+
+// Restore an existing session
 const { data: sessionData } =
   await supabase.auth.getSession();
 
