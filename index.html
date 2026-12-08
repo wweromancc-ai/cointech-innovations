@@ -96,12 +96,12 @@ button:disabled{opacity:.6;cursor:wait}
 
     <label for="newPassword">New Password</label>
     <input id="newPassword" type="password"
-      placeholder="Enter new password"
+      placeholder="Enter your new password"
       autocomplete="new-password" minlength="8" required>
 
     <label for="confirmPassword">Confirm New Password</label>
     <input id="confirmPassword" type="password"
-      placeholder="Confirm new password"
+      placeholder="Confirm your new password"
       autocomplete="new-password" minlength="8" required>
 
     <button id="updateButton" type="submit">
@@ -135,7 +135,14 @@ const SUPABASE_KEY =
 
 const supabase = createClient(
   SUPABASE_URL,
-  SUPABASE_KEY
+  SUPABASE_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    }
+  }
 );
 
 const form = document.getElementById("loginForm");
@@ -144,6 +151,14 @@ const message = document.getElementById("message");
 const signedIn = document.getElementById("signedIn");
 const resetSection = document.getElementById("resetSection");
 const userEmail = document.getElementById("userEmail");
+
+const forgotButton = document.getElementById("forgotButton");
+const updateButton = document.getElementById("updateButton");
+
+// Detect recovery link from URL
+let passwordRecoveryMode =
+  new URLSearchParams(window.location.hash.substring(1))
+    .get("type") === "recovery";
 
 function showMessage(text, type="") {
   message.textContent = text;
@@ -162,7 +177,6 @@ function showSignedIn(email) {
   resetSection.style.display = "none";
   signedIn.style.display = "block";
   userEmail.textContent = email || "";
-  showMessage("");
 }
 
 function showResetPassword() {
@@ -199,7 +213,10 @@ form.addEventListener("submit", async function(e) {
     );
 
   } catch (error) {
-    showMessage(error.message || "Login failed. Please try again.", "error");
+    showMessage(
+      error.message || "Login failed. Please try again.",
+      "error"
+    );
   } finally {
     button.disabled = false;
     button.textContent = "Sign In";
@@ -207,52 +224,57 @@ form.addEventListener("submit", async function(e) {
 });
 
 // Request password reset email
-document.getElementById("forgotButton").addEventListener("click",
-  async function() {
-    const email = document.getElementById("email").value.trim();
+forgotButton.addEventListener("click", async function() {
+  const email = document.getElementById("email").value.trim();
 
-    if (!email) {
-      showMessage("Please enter your email address first.", "error");
-      document.getElementById("email").focus();
-      return;
-    }
-
-    const forgotButton = document.getElementById("forgotButton");
-    forgotButton.disabled = true;
-    forgotButton.textContent = "Sending...";
-
-    try {
-      const { error } =
-        await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: window.location.origin + "/"
-        });
-
-      if (error) throw error;
-
-      showMessage(
-        "If the account is eligible, a password reset email will be sent. Please check your inbox.",
-        "success"
-      );
-
-    } catch (error) {
-      showMessage(error.message || "Unable to send reset email.", "error");
-    } finally {
-      forgotButton.disabled = false;
-      forgotButton.textContent = "Forgot Password?";
-    }
+  if (!email) {
+    showMessage("Please enter your email address first.", "error");
+    document.getElementById("email").focus();
+    return;
   }
-);
+
+  forgotButton.disabled = true;
+  forgotButton.textContent = "Sending...";
+
+  try {
+    const { error } =
+      await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + "/"
+      });
+
+    if (error) throw error;
+
+    showMessage(
+      "If the account is eligible, a password reset email will be sent. Please check your inbox.",
+      "success"
+    );
+
+  } catch (error) {
+    showMessage(
+      error.message || "Unable to send reset email.",
+      "error"
+    );
+  } finally {
+    forgotButton.disabled = false;
+    forgotButton.textContent = "Forgot Password?";
+  }
+});
 
 // Save the new password
 resetSection.addEventListener("submit", async function(e) {
   e.preventDefault();
 
-  const newPassword = document.getElementById("newPassword").value;
-  const confirmPassword = document.getElementById("confirmPassword").value;
-  const updateButton = document.getElementById("updateButton");
+  const newPassword =
+    document.getElementById("newPassword").value;
+
+  const confirmPassword =
+    document.getElementById("confirmPassword").value;
 
   if (newPassword.length < 8) {
-    showMessage("Password must contain at least 8 characters.", "error");
+    showMessage(
+      "Password must contain at least 8 characters.",
+      "error"
+    );
     return;
   }
 
@@ -263,6 +285,7 @@ resetSection.addEventListener("submit", async function(e) {
 
   updateButton.disabled = true;
   updateButton.textContent = "Updating...";
+  showMessage("Updating your password...");
 
   try {
     const { data, error } = await supabase.auth.updateUser({
@@ -271,14 +294,34 @@ resetSection.addEventListener("submit", async function(e) {
 
     if (error) throw error;
 
-    showSignedIn(data.user?.email);
+    if (!data.user) {
+      throw new Error("Password update could not be confirmed.");
+    }
+
+    // Recovery is complete
+    passwordRecoveryMode = false;
+
+    // Remove recovery tokens from the visible URL
+    window.history.replaceState(
+      null,
+      document.title,
+      window.location.pathname + window.location.search
+    );
+
+    resetSection.reset();
+
+    showSignedIn(data.user.email);
+
     showMessage(
       "Your password has been updated successfully.",
       "success"
     );
 
   } catch (error) {
-    showMessage(error.message || "Password update failed.", "error");
+    showMessage(
+      error.message || "Password update failed.",
+      "error"
+    );
   } finally {
     updateButton.disabled = false;
     updateButton.textContent = "Update Password";
@@ -286,8 +329,10 @@ resetSection.addEventListener("submit", async function(e) {
 });
 
 // Sign out
-document.getElementById("signOut").addEventListener("click",
+document.getElementById("signOut").addEventListener(
+  "click",
   async function() {
+
     const { error } = await supabase.auth.signOut();
 
     if (error) {
@@ -295,44 +340,63 @@ document.getElementById("signOut").addEventListener("click",
       return;
     }
 
+    passwordRecoveryMode = false;
     showLogin();
     showMessage("You have signed out.", "success");
   }
 );
 
-// Password recovery and session handling
-let passwordRecoveryMode =
-  new URLSearchParams(window.location.hash.substring(1))
-    .get("type") === "recovery";
-
+// Supabase Authentication Session Handling
 supabase.auth.onAuthStateChange((event, session) => {
 
+  // Password recovery link successfully detected
   if (event === "PASSWORD_RECOVERY") {
     passwordRecoveryMode = true;
     showResetPassword();
     return;
   }
 
+  // First session check after page loads
   if (event === "INITIAL_SESSION") {
-    if (passwordRecoveryMode) {
+
+    if (passwordRecoveryMode && session) {
       showResetPassword();
+
+    } else if (passwordRecoveryMode && !session) {
+      passwordRecoveryMode = false;
+      showLogin();
+      showMessage(
+        "Recovery session is invalid or expired. Please request a new password reset link.",
+        "error"
+      );
+
     } else if (session) {
       showSignedIn(session.user.email);
+
     } else {
       showLogin();
     }
+
     return;
   }
 
+  // Normal login only
   if (event === "SIGNED_IN" && !passwordRecoveryMode) {
     showSignedIn(session?.user?.email);
+    showMessage(
+      "Authentication successful. Your private session is active.",
+      "success"
+    );
+    return;
   }
 
+  // Logout
   if (event === "SIGNED_OUT") {
     passwordRecoveryMode = false;
     showLogin();
     showMessage("You have signed out.", "success");
   }
+
 });
 
 </script>
