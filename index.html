@@ -193,10 +193,13 @@ form.addEventListener("submit", async function(e) {
     if (error) throw error;
 
     showSignedIn(data.user.email);
-    showMessage("Authentication successful. Your private session is active.","success");
+    showMessage(
+      "Authentication successful. Your private session is active.",
+      "success"
+    );
 
   } catch (error) {
-    showMessage(error.message || "Login failed. Please try again.","error");
+    showMessage(error.message || "Login failed. Please try again.", "error");
   } finally {
     button.disabled = false;
     button.textContent = "Sign In";
@@ -209,7 +212,7 @@ document.getElementById("forgotButton").addEventListener("click",
     const email = document.getElementById("email").value.trim();
 
     if (!email) {
-      showMessage("Please enter your email address first.","error");
+      showMessage("Please enter your email address first.", "error");
       document.getElementById("email").focus();
       return;
     }
@@ -232,7 +235,7 @@ document.getElementById("forgotButton").addEventListener("click",
       );
 
     } catch (error) {
-      showMessage(error.message || "Unable to send reset email.","error");
+      showMessage(error.message || "Unable to send reset email.", "error");
     } finally {
       forgotButton.disabled = false;
       forgotButton.textContent = "Forgot Password?";
@@ -249,12 +252,12 @@ resetSection.addEventListener("submit", async function(e) {
   const updateButton = document.getElementById("updateButton");
 
   if (newPassword.length < 8) {
-    showMessage("Password must contain at least 8 characters.","error");
+    showMessage("Password must contain at least 8 characters.", "error");
     return;
   }
 
   if (newPassword !== confirmPassword) {
-    showMessage("Passwords do not match.","error");
+    showMessage("Passwords do not match.", "error");
     return;
   }
 
@@ -269,10 +272,13 @@ resetSection.addEventListener("submit", async function(e) {
     if (error) throw error;
 
     showSignedIn(data.user?.email);
-    showMessage("Your password has been updated successfully.","success");
+    showMessage(
+      "Your password has been updated successfully.",
+      "success"
+    );
 
   } catch (error) {
-    showMessage(error.message || "Password update failed.","error");
+    showMessage(error.message || "Password update failed.", "error");
   } finally {
     updateButton.disabled = false;
     updateButton.textContent = "Update Password";
@@ -285,33 +291,50 @@ document.getElementById("signOut").addEventListener("click",
     const { error } = await supabase.auth.signOut();
 
     if (error) {
-      showMessage(error.message,"error");
+      showMessage(error.message, "error");
       return;
     }
 
     showLogin();
-    showMessage("You have signed out.","success");
+    showMessage("You have signed out.", "success");
   }
 );
 
-// Detect password recovery link
+// Password recovery and session handling
+let passwordRecoveryMode =
+  new URLSearchParams(window.location.hash.substring(1))
+    .get("type") === "recovery";
+
 supabase.auth.onAuthStateChange((event, session) => {
+
   if (event === "PASSWORD_RECOVERY") {
+    passwordRecoveryMode = true;
     showResetPassword();
-  } else if (session && resetSection.style.display !== "block") {
-    showSignedIn(session.user.email);
-  } else if (!session && event === "SIGNED_OUT") {
+    return;
+  }
+
+  if (event === "INITIAL_SESSION") {
+    if (passwordRecoveryMode) {
+      showResetPassword();
+    } else if (session) {
+      showSignedIn(session.user.email);
+    } else {
+      showLogin();
+    }
+    return;
+  }
+
+  if (event === "SIGNED_IN" && !passwordRecoveryMode) {
+    showSignedIn(session?.user?.email);
+  }
+
+  if (event === "SIGNED_OUT") {
+    passwordRecoveryMode = false;
     showLogin();
+    showMessage("You have signed out.", "success");
   }
 });
 
-// Restore an existing session
-const { data: sessionData } =
-  await supabase.auth.getSession();
-
-if (sessionData.session) {
-  showSignedIn(sessionData.session.user.email);
-}
 </script>
 </body>
 </html>
