@@ -1,0 +1,434 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cointech Innovations | Private Team</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100vh;padding:22px;
+  font-family:Arial,sans-serif;color:#f3f6fc;
+  background:radial-gradient(circle at top,#15366b,#080e1b 65%);
+}
+.card{
+  width:100%;max-width:520px;padding:28px;
+  margin:6vh auto 20px;background:#101b2e;
+  border:1px solid #29466e;border-radius:18px;
+  box-shadow:0 20px 60px #0008;
+}
+.wide{max-width:900px}
+.logo{
+  width:58px;height:58px;margin:0 auto 16px;
+  display:grid;place-items:center;border-radius:16px;
+  background:linear-gradient(135deg,#2563eb,#06b6d4);
+  font-size:25px;font-weight:bold;
+}
+h1{text-align:center;font-size:24px}
+.subtitle{text-align:center;color:#9eacc3;font-size:13px;margin:9px 0 24px}
+h2{font-size:19px;margin-bottom:15px}
+h3{font-size:16px;margin:18px 0 10px}
+label{display:block;margin:15px 0 7px;font-size:13px;color:#d5deed}
+input{
+  width:100%;padding:13px;color:white;background:#0b1424;
+  border:1px solid #30425e;border-radius:9px;outline:none;
+}
+input:focus{border-color:#3b82f6}
+button{
+  padding:12px 16px;margin-top:12px;color:white;
+  font-weight:bold;font-size:14px;border:0;border-radius:9px;
+  background:linear-gradient(90deg,#2563eb,#0891b2);cursor:pointer;
+}
+button:disabled{opacity:.55;cursor:wait}
+.full{width:100%}
+.secondary{background:#263750}
+.danger{background:#b42336}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row input{flex:1;min-width:180px}
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:12px;flex-wrap:wrap;margin-bottom:22px;
+}
+.topbar h1{text-align:left}
+.panel{
+  background:#0b1424;border:1px solid #263d5c;
+  border-radius:12px;padding:20px;margin:16px 0;
+}
+.member{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:12px;flex-wrap:wrap;padding:13px 0;
+  border-bottom:1px solid #263750;
+}
+.member:last-child{border-bottom:0}
+.member small{display:block;color:#9eacc3;margin-top:5px}
+.status{color:#45d49a;font-size:12px}
+.notice{
+  display:none;padding:12px;margin:14px 0;
+  border-radius:8px;font-size:13px;overflow-wrap:anywhere;
+}
+.success{display:block;background:#123b30;color:#9cf0ce}
+.error{display:block;background:#48202a;color:#ffc1c8}
+.muted{color:#9eacc3;font-size:13px}
+a{color:#67c5ff}
+footer{text-align:center;color:#8393ad;font-size:12px;margin:25px 0}
+@media(max-width:500px){
+  body{padding:12px}
+  .card{padding:20px}
+}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="card">
+  <div class="logo">C</div>
+  <h1>Cointech Innovations</h1>
+  <p class="subtitle">Private Team Workspace</p>
+
+  <div id="loginMessage" class="notice"></div>
+
+  <form id="loginForm">
+    <label for="email">Email Address</label>
+    <input id="email" type="email" autocomplete="username"
+      placeholder="Enter your email" required>
+
+    <label for="password">Password</label>
+    <input id="password" type="password"
+      autocomplete="current-password" placeholder="Enter your password" required>
+
+    <button id="loginButton" class="full" type="submit">Sign In</button>
+  </form>
+
+  <button id="resetButton" class="full secondary" type="button">
+    Forgot Password?
+  </button>
+  <p class="muted" style="text-align:center;margin-top:18px">
+    Authorized team members only.
+  </p>
+</div>
+
+<div id="memberScreen" class="card" style="display:none">
+  <div class="logo">C</div>
+  <h1>Cointech Innovations</h1>
+  <p class="subtitle">Private Team Assistant</p>
+  <div id="memberMessage" class="notice"></div>
+  <p class="muted">You are signed in successfully.</p>
+  <p id="memberEmail" style="margin-top:12px"></p>
+  <button id="memberSignOut" class="full secondary">Sign Out</button>
+</div>
+
+<div id="adminScreen" class="card wide" style="display:none">
+  <div class="topbar">
+    <div>
+      <h1>Admin Dashboard</h1>
+      <p class="muted">Cointech Innovations | Private Team</p>
+    </div>
+    <button id="adminSignOut" class="secondary">Sign Out</button>
+  </div>
+
+  <div id="adminMessage" class="notice"></div>
+
+  <div class="panel">
+    <h2>Administrator</h2>
+    <p id="adminEmail" class="muted"></p>
+    <p class="status" style="margin-top:8px">Active Admin Account</p>
+  </div>
+
+  <div class="panel">
+    <h2>Invite Team Member</h2>
+    <p class="muted">Enter the email address of the new team member.</p>
+    <label for="inviteEmail">Member Email</label>
+    <div class="row">
+      <input id="inviteEmail" type="email" placeholder="member@example.com">
+      <button id="inviteButton">Send Invite</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="topbar">
+      <div>
+        <h2>Team Members</h2>
+        <p class="muted">View and manage member access.</p>
+      </div>
+      <button id="refreshButton" class="secondary">Refresh List</button>
+    </div>
+    <div id="membersList">
+      <p class="muted">Loading members...</p>
+    </div>
+  </div>
+</div>
+
+<footer>© 2026 Cointech Innovations. All rights reserved.</footer>
+
+<script>
+const SUPABASE_URL = "https://okhcorducrafjwxvayyr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_463fGGmfbYqAc4fOJMzzOg_MgjnJdjg";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let handlingUserId = null;
+
+function showScreen(name){
+  $("loginScreen").style.display = name === "login" ? "block" : "none";
+  $("memberScreen").style.display = name === "member" ? "block" : "none";
+  $("adminScreen").style.display = name === "admin" ? "block" : "none";
+}
+
+function message(id,text,type="success"){
+  const el = $(id);
+  el.textContent = text;
+  el.className = "notice " + type;
+}
+
+function clearMessage(id){
+  const el = $(id);
+  el.textContent = "";
+  el.className = "notice";
+}
+
+async function signOut(){
+  handlingUserId = null;
+  currentUser = null;
+  await db.auth.signOut();
+  showScreen("login");
+}
+
+async function handleSession(session){
+  if(!session || !session.user){
+    currentUser = null;
+    handlingUserId = null;
+    showScreen("login");
+    return;
+  }
+
+  if(handlingUserId === session.user.id) return;
+  handlingUserId = session.user.id;
+  currentUser = session.user;
+
+  try{
+    const {data:profile,error} = await db
+      .from("profiles")
+      .select("id,role,status,full_name,email")
+      .eq("id",session.user.id)
+      .single();
+
+    if(error || !profile){
+      throw new Error("Profile check failed: " + (error?.message || "Profile not found"));
+    }
+
+    const role = String(profile.role || "").trim().toLowerCase();
+    const status = String(profile.status || "").trim().toLowerCase();
+
+    if(status !== "active"){
+      await signOut();
+      message("loginMessage","Your account is not active. Contact the administrator.","error");
+      return;
+    }
+
+    if(role === "admin"){
+      $("adminEmail").textContent = session.user.email || "";
+      showScreen("admin");
+      await loadMembers();
+    }else{
+      $("memberEmail").textContent = session.user.email || "";
+      showScreen("member");
+      message(
+        "memberMessage",
+        "You are signed in. Admin dashboard is not available for this account."
+      );
+    }
+
+  }catch(error){
+    handlingUserId = null;
+    await db.auth.signOut();
+    showScreen("login");
+    message("loginMessage",error.message,"error");
+  }
+}
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  clearMessage("loginMessage");
+
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  const btn = $("loginButton");
+
+  btn.disabled = true;
+  btn.textContent = "Signing in...";
+
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+
+  btn.disabled = false;
+  btn.textContent = "Sign In";
+
+  if(error){
+    message("loginMessage",error.message,"error");
+    return;
+  }
+
+  handlingUserId = null;
+  await handleSession(data.session);
+});
+
+$("resetButton").addEventListener("click",async()=>{
+  const email = $("email").value.trim();
+
+  if(!email){
+    message("loginMessage","Enter your email address first.","error");
+    return;
+  }
+
+  const {error} = await db.auth.resetPasswordForEmail(email,{
+    redirectTo:window.location.href
+  });
+
+  if(error){
+    message("loginMessage",error.message,"error");
+  }else{
+    message("loginMessage","Password reset email sent. Please check your inbox.");
+  }
+});
+
+async function adminRequest(action,extra={}){
+  const {data:{session}} = await db.auth.getSession();
+
+  if(!session){
+    throw new Error("Your session has expired. Please sign in again.");
+  }
+
+  const {data,error} = await db.functions.invoke("admin-members",{
+    body:{action,...extra}
+  });
+
+  if(error){
+    let detail = error.message || "Request failed";
+    if(error.context && typeof error.context.json === "function"){
+      try{
+        const body = await error.context.json();
+        detail = body.error || body.message || detail;
+      }catch(_){}
+    }
+    throw new Error(detail);
+  }
+
+  if(data && data.error){
+    throw new Error(data.error);
+  }
+
+  return data;
+}
+
+async function loadMembers(){
+  const list = $("membersList");
+  list.innerHTML = '<p class="muted">Loading members...</p>';
+
+  try{
+    const result = await adminRequest("list");
+    const members = Array.isArray(result)
+      ? result
+      : (result.members || result.users || []);
+
+    if(!members.length){
+      list.innerHTML = '<p class="muted">No team members found.</p>';
+      return;
+    }
+
+    list.innerHTML = "";
+
+    members.forEach(member=>{
+      const item = document.createElement("div");
+      item.className = "member";
+
+      const info = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = member.full_name || member.email || member.id;
+      const details = document.createElement("small");
+      details.textContent =
+        (member.email || "") + " | " + (member.status || "unknown");
+
+      info.appendChild(name);
+      info.appendChild(details);
+
+      const remove = document.createElement("button");
+      remove.className = "danger";
+      remove.textContent = "Remove Access";
+      remove.addEventListener("click",()=>removeMember(member.id));
+
+      item.appendChild(info);
+      item.appendChild(remove);
+      list.appendChild(item);
+    });
+
+  }catch(error){
+    list.textContent = "Unable to load members: " + error.message;
+  }
+}
+
+$("inviteButton").addEventListener("click",async()=>{
+  const email = $("inviteEmail").value.trim();
+  const btn = $("inviteButton");
+
+  if(!email){
+    message("adminMessage","Please enter a member email address.","error");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+
+  try{
+    await adminRequest("invite",{email});
+    message("adminMessage","Invitation request completed for " + email);
+    $("inviteEmail").value = "";
+    await loadMembers();
+  }catch(error){
+    message("adminMessage","Invite failed: " + error.message,"error");
+  }
+
+  btn.disabled = false;
+  btn.textContent = "Send Invite";
+});
+
+async function removeMember(id){
+  if(!confirm("Remove this member's access? Previous messages and files will be preserved.")){
+    return;
+  }
+
+  try{
+    await adminRequest("remove",{user_id:id});
+    message("adminMessage","Member access has been disabled.");
+    await loadMembers();
+  }catch(error){
+    message("adminMessage","Remove failed: " + error.message,"error");
+  }
+}
+
+$("refreshButton").addEventListener("click",loadMembers);
+$("memberSignOut").addEventListener("click",signOut);
+$("adminSignOut").addEventListener("click",signOut);
+
+db.auth.onAuthStateChange((event,session)=>{
+  if(event === "SIGNED_OUT"){
+    currentUser = null;
+    handlingUserId = null;
+    showScreen("login");
+    return;
+  }
+
+  if(event === "INITIAL_SESSION" || event === "PASSWORD_RECOVERY"){
+    setTimeout(()=>handleSession(session),0);
+  }
+});
+
+(async()=>{
+  const {data:{session}} = await db.auth.getSession();
+  await handleSession(session);
+})();
+</script>
+</body>
+</html>
