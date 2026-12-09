@@ -61,7 +61,6 @@ button:disabled{opacity:.6;cursor:wait}
 .error{color:#f87171}
 #signedIn,#resetSection{display:none}
 #signedIn{text-align:center}
-#signOut{margin-top:20px}
 </style>
 </head>
 
@@ -140,7 +139,8 @@ const supabase = createClient(
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true
+      detectSessionInUrl: true,
+      flowType: "implicit"
     }
   }
 );
@@ -155,10 +155,14 @@ const userEmail = document.getElementById("userEmail");
 const forgotButton = document.getElementById("forgotButton");
 const updateButton = document.getElementById("updateButton");
 
-// Detect recovery link from URL
+// Detect a password recovery link
+const hashParams = new URLSearchParams(
+  window.location.hash.substring(1)
+);
+
 let passwordRecoveryMode =
-  new URLSearchParams(window.location.hash.substring(1))
-    .get("type") === "recovery";
+  hashParams.get("type") === "recovery" ||
+  hashParams.has("access_token");
 
 function showMessage(text, type="") {
   message.textContent = text;
@@ -213,10 +217,7 @@ form.addEventListener("submit", async function(e) {
     );
 
   } catch (error) {
-    showMessage(
-      error.message || "Login failed. Please try again.",
-      "error"
-    );
+    showMessage(error.message || "Login failed.", "error");
   } finally {
     button.disabled = false;
     button.textContent = "Sign In";
@@ -245,22 +246,19 @@ forgotButton.addEventListener("click", async function() {
     if (error) throw error;
 
     showMessage(
-      "If the account is eligible, a password reset email will be sent. Please check your inbox.",
+      "Password reset email sent. Please check your inbox.",
       "success"
     );
 
   } catch (error) {
-    showMessage(
-      error.message || "Unable to send reset email.",
-      "error"
-    );
+    showMessage(error.message || "Unable to send reset email.", "error");
   } finally {
     forgotButton.disabled = false;
     forgotButton.textContent = "Forgot Password?";
   }
 });
 
-// Save the new password
+// Update password
 resetSection.addEventListener("submit", async function(e) {
   e.preventDefault();
 
@@ -271,10 +269,7 @@ resetSection.addEventListener("submit", async function(e) {
     document.getElementById("confirmPassword").value;
 
   if (newPassword.length < 8) {
-    showMessage(
-      "Password must contain at least 8 characters.",
-      "error"
-    );
+    showMessage("Password must contain at least 8 characters.", "error");
     return;
   }
 
@@ -298,10 +293,8 @@ resetSection.addEventListener("submit", async function(e) {
       throw new Error("Password update could not be confirmed.");
     }
 
-    // Recovery is complete
     passwordRecoveryMode = false;
 
-    // Remove recovery tokens from the visible URL
     window.history.replaceState(
       null,
       document.title,
@@ -309,7 +302,6 @@ resetSection.addEventListener("submit", async function(e) {
     );
 
     resetSection.reset();
-
     showSignedIn(data.user.email);
 
     showMessage(
@@ -318,10 +310,7 @@ resetSection.addEventListener("submit", async function(e) {
     );
 
   } catch (error) {
-    showMessage(
-      error.message || "Password update failed.",
-      "error"
-    );
+    showMessage(error.message || "Password update failed.", "error");
   } finally {
     updateButton.disabled = false;
     updateButton.textContent = "Update Password";
@@ -332,7 +321,6 @@ resetSection.addEventListener("submit", async function(e) {
 document.getElementById("signOut").addEventListener(
   "click",
   async function() {
-
     const { error } = await supabase.auth.signOut();
 
     if (error) {
@@ -346,42 +334,46 @@ document.getElementById("signOut").addEventListener(
   }
 );
 
-// Supabase Authentication Session Handling
+// Handle Supabase authentication events
 supabase.auth.onAuthStateChange((event, session) => {
 
-  // Password recovery link successfully detected
   if (event === "PASSWORD_RECOVERY") {
     passwordRecoveryMode = true;
     showResetPassword();
     return;
   }
 
-  // First session check after page loads
   if (event === "INITIAL_SESSION") {
 
-    if (passwordRecoveryMode && session) {
-      showResetPassword();
+    if (passwordRecoveryMode) {
+      if (session) {
+        showResetPassword();
+      } else {
+        passwordRecoveryMode = false;
+        showLogin();
+        showMessage(
+          "Recovery session is invalid or expired. Please request a new reset email.",
+          "error"
+        );
+      }
+      return;
+    }
 
-    } else if (passwordRecoveryMode && !session) {
-      passwordRecoveryMode = false;
-      showLogin();
-      showMessage(
-        "Recovery session is invalid or expired. Please request a new password reset link.",
-        "error"
-      );
-
-    } else if (session) {
+    if (session) {
       showSignedIn(session.user.email);
-
     } else {
       showLogin();
     }
-
     return;
   }
 
-  // Normal login only
-  if (event === "SIGNED_IN" && !passwordRecoveryMode) {
+  if (event === "SIGNED_IN") {
+
+    if (passwordRecoveryMode && session) {
+      showResetPassword();
+      return;
+    }
+
     showSignedIn(session?.user?.email);
     showMessage(
       "Authentication successful. Your private session is active.",
@@ -390,7 +382,6 @@ supabase.auth.onAuthStateChange((event, session) => {
     return;
   }
 
-  // Logout
   if (event === "SIGNED_OUT") {
     passwordRecoveryMode = false;
     showLogin();
@@ -398,7 +389,6 @@ supabase.auth.onAuthStateChange((event, session) => {
   }
 
 });
-
 </script>
 </body>
 </html>
