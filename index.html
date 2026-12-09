@@ -9,13 +9,13 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{
-  min-height:100vh;display:flex;align-items:center;
-  justify-content:center;padding:20px;
+  min-height:100vh;padding:24px;
   font-family:Arial,sans-serif;color:#f3f6fc;
   background:radial-gradient(circle at top,#15366b,#080e1b 65%);
 }
 .login{
-  width:100%;max-width:420px;padding:38px 28px;
+  width:100%;max-width:420px;padding:30px 25px;
+  margin:7vh auto 20px;
   border:1px solid #29466e;border-radius:20px;
   background:#101b2e;box-shadow:0 20px 60px #0008;
 }
@@ -26,10 +26,7 @@ body{
   font-size:27px;font-weight:bold;
 }
 h1{text-align:center;font-size:25px}
-.sub{
-  text-align:center;color:#9eacc3;
-  font-size:13px;margin:10px 0 30px;
-}
+.sub{text-align:center;color:#9eacc3;font-size:13px;margin:10px 0 25px}
 label{display:block;margin:17px 0 8px;font-size:13px}
 input{
   width:100%;padding:14px;color:white;
@@ -38,36 +35,69 @@ input{
 }
 input:focus{border-color:#3b82f6}
 button{
-  width:100%;padding:15px;margin-top:18px;
-  color:white;font-weight:bold;font-size:15px;
+  padding:13px 16px;margin-top:12px;
+  color:white;font-weight:bold;font-size:14px;
   border:0;border-radius:9px;
   background:linear-gradient(90deg,#2563eb,#0891b2);
   cursor:pointer;
 }
 button:disabled{opacity:.6;cursor:wait}
-.secondary{
-  margin-top:12px;background:#1e304c;
-  border:1px solid #30425e;
-}
-.note{
-  text-align:center;color:#8292aa;
-  font-size:12px;margin-top:25px;line-height:1.6;
-}
-#message{
-  margin-top:18px;text-align:center;
-  font-size:13px;line-height:1.5;overflow-wrap:anywhere;
-}
+.full-button{width:100%}
+.secondary{background:#1e304c;border:1px solid #30425e}
+.danger{background:#991b1b}
+.note{text-align:center;color:#8292aa;font-size:12px;margin-top:22px;line-height:1.6}
+#message{margin-top:16px;text-align:center;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .success{color:#4ade80}
 .error{color:#f87171}
-#signedIn,#resetSection{display:none}
+#signedIn,#resetSection,#adminDashboard{display:none}
 #signedIn{text-align:center}
+#adminDashboard{
+  width:100%;max-width:950px;margin:25px auto;
+  padding:25px;background:#101b2e;
+  border:1px solid #29466e;border-radius:18px;
+  box-shadow:0 20px 60px #0008;
+}
+.dashboard-header{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:15px;flex-wrap:wrap;
+  border-bottom:1px solid #30425e;padding-bottom:18px;
+}
+.dashboard-header h2{font-size:23px}
+.dashboard-header p{color:#9eacc3;font-size:13px;margin-top:7px}
+.panel{
+  margin-top:22px;padding:20px;
+  background:#0b1424;border:1px solid #30425e;
+  border-radius:12px;
+}
+.panel h3{font-size:17px;margin-bottom:12px}
+.panel p{color:#9eacc3;font-size:13px;line-height:1.6}
+#membersList{margin-top:15px}
+.member{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;
+  padding:14px 0;border-bottom:1px solid #26364e;
+}
+.member:last-child{border-bottom:0}
+.member-info{min-width:0;overflow-wrap:anywhere}
+.member-info strong{display:block;font-size:14px}
+.member-info small{display:block;color:#9eacc3;margin-top:6px}
+.status{font-size:12px;margin-top:6px;color:#4ade80}
+.status.disabled{color:#f87171}
+.member button{margin:0}
+#adminMessage{margin-top:14px;font-size:13px;overflow-wrap:anywhere}
+#refreshButton{margin-top:0}
+@media(max-width:600px){
+  body{padding:12px}
+  #adminDashboard{padding:16px}
+  .panel{padding:15px}
+}
 </style>
 </head>
 
 <body>
-<div class="login">
-  <div class="logo">C</div>
 
+<div class="login" id="loginCard">
+  <div class="logo">C</div>
   <h1>Cointech Innovations</h1>
   <p class="sub">Private Team Assistant</p>
 
@@ -82,8 +112,8 @@ button:disabled{opacity:.6;cursor:wait}
       placeholder="Enter your password"
       autocomplete="current-password" required>
 
-    <button id="loginButton" type="submit">Sign In</button>
-    <button id="forgotButton" class="secondary" type="button">
+    <button id="loginButton" class="full-button" type="submit">Sign In</button>
+    <button id="forgotButton" class="secondary full-button" type="button">
       Forgot Password?
     </button>
   </form>
@@ -103,7 +133,7 @@ button:disabled{opacity:.6;cursor:wait}
       placeholder="Confirm your new password"
       autocomplete="new-password" minlength="8" required>
 
-    <button id="updateButton" type="submit">
+    <button id="updateButton" class="full-button" type="submit">
       Update Password
     </button>
   </form>
@@ -111,7 +141,7 @@ button:disabled{opacity:.6;cursor:wait}
   <div id="signedIn">
     <p class="success">You are signed in successfully.</p>
     <p id="userEmail" style="margin-top:12px;color:#9eacc3"></p>
-    <button id="signOut" type="button">Sign Out</button>
+    <button id="signOut" class="full-button" type="button">Sign Out</button>
   </div>
 
   <p id="message" role="status" aria-live="polite"></p>
@@ -121,6 +151,45 @@ button:disabled{opacity:.6;cursor:wait}
     © 2026 Cointech Innovations
   </p>
 </div>
+
+<section id="adminDashboard">
+  <div class="dashboard-header">
+    <div>
+      <h2>Admin Dashboard</h2>
+      <p>Cointech Innovations — Team Management</p>
+      <p id="adminEmail"></p>
+    </div>
+    <button id="adminSignOut" class="danger" type="button">Sign Out</button>
+  </div>
+
+  <div class="panel">
+    <h3>Invite Team Member</h3>
+    <p>Enter the email address of the person you want to invite.</p>
+    <form id="inviteForm">
+      <label for="inviteEmail">Member Email</label>
+      <input id="inviteEmail" type="email"
+        placeholder="Enter member email" required>
+      <button id="inviteButton" class="full-button" type="submit">
+        Send Invitation
+      </button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="dashboard-header">
+      <div>
+        <h3>Team Members</h3>
+        <p>View and manage invited team members.</p>
+      </div>
+      <button id="refreshButton" class="secondary" type="button">
+        Refresh List
+      </button>
+    </div>
+    <div id="membersList">Loading members...</div>
+  </div>
+
+  <p id="adminMessage" role="status" aria-live="polite"></p>
+</section>
 
 <script type="module">
 import { createClient }
@@ -146,81 +215,152 @@ const supabase = createClient(
 );
 
 const form = document.getElementById("loginForm");
-const button = document.getElementById("loginButton");
+const loginButton = document.getElementById("loginButton");
 const message = document.getElementById("message");
 const signedIn = document.getElementById("signedIn");
 const resetSection = document.getElementById("resetSection");
 const userEmail = document.getElementById("userEmail");
+const loginCard = document.getElementById("loginCard");
+const adminDashboard = document.getElementById("adminDashboard");
+const adminMessage = document.getElementById("adminMessage");
 
 const forgotButton = document.getElementById("forgotButton");
 const updateButton = document.getElementById("updateButton");
 
-// Detect a password recovery link
 const hashParams = new URLSearchParams(
   window.location.hash.substring(1)
 );
 
 let passwordRecoveryMode =
-  hashParams.get("type") === "recovery" ||
-  hashParams.has("access_token");
+  hashParams.get("type") === "recovery";
 
 function showMessage(text, type="") {
   message.textContent = text;
   message.className = type;
 }
 
+function showAdminMessage(text, type="") {
+  adminMessage.textContent = text;
+  adminMessage.className = type;
+}
+
 function showLogin() {
+  loginCard.style.display = "block";
   form.style.display = "block";
   signedIn.style.display = "none";
   resetSection.style.display = "none";
+  adminDashboard.style.display = "none";
   userEmail.textContent = "";
 }
 
 function showSignedIn(email) {
+  loginCard.style.display = "block";
   form.style.display = "none";
   resetSection.style.display = "none";
   signedIn.style.display = "block";
+  adminDashboard.style.display = "none";
   userEmail.textContent = email || "";
 }
 
 function showResetPassword() {
+  loginCard.style.display = "block";
   form.style.display = "none";
   signedIn.style.display = "none";
+  adminDashboard.style.display = "none";
   resetSection.style.display = "block";
   showMessage("Enter your new password.");
+}
+
+function showAdmin(email) {
+  loginCard.style.display = "none";
+  adminDashboard.style.display = "block";
+  document.getElementById("adminEmail").textContent =
+    "Signed in as: " + (email || "");
+  showAdminMessage("");
+  loadMembers();
+}
+
+// Check the logged-in user's profile and role
+async function handleSession(session) {
+  if (!session?.user) {
+    showLogin();
+    return;
+  }
+
+  if (passwordRecoveryMode) {
+    showResetPassword();
+    return;
+  }
+
+  try {
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("id, role, status")
+      .eq("id", session.user.id)
+      .single();
+
+    if (error || !profile) {
+      await supabase.auth.signOut();
+      showLogin();
+      showMessage(
+        "Your team profile could not be found. Please contact the administrator.",
+        "error"
+      );
+      return;
+    }
+
+    if (profile.status !== "active") {
+      await supabase.auth.signOut();
+      showLogin();
+      showMessage(
+        "Your account is disabled. Please contact the administrator.",
+        "error"
+      );
+      return;
+    }
+
+    if (profile.role === "admin") {
+      showAdmin(session.user.email);
+    } else {
+      showSignedIn(session.user.email);
+      showMessage(
+        "Authentication successful. Your private session is active.",
+        "success"
+      );
+    }
+
+  } catch (error) {
+    showLogin();
+    showMessage(error.message || "Unable to check your account.", "error");
+  }
 }
 
 // Normal sign in
 form.addEventListener("submit", async function(e) {
   e.preventDefault();
 
-  button.disabled = true;
-  button.textContent = "Signing In...";
+  loginButton.disabled = true;
+  loginButton.textContent = "Signing In...";
   showMessage("Checking your account...");
 
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
   try {
-    const { data, error } =
-      await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
 
     if (error) throw error;
 
-    showSignedIn(data.user.email);
-    showMessage(
-      "Authentication successful. Your private session is active.",
-      "success"
-    );
+    await handleSession(data.session);
 
   } catch (error) {
     showMessage(error.message || "Login failed.", "error");
   } finally {
-    button.disabled = false;
-    button.textContent = "Sign In";
+    loginButton.disabled = false;
+    loginButton.textContent = "Sign In";
   }
 });
 
@@ -238,10 +378,9 @@ forgotButton.addEventListener("click", async function() {
   forgotButton.textContent = "Sending...";
 
   try {
-    const { error } =
-      await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + "/"
-      });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + "/"
+    });
 
     if (error) throw error;
 
@@ -288,10 +427,7 @@ resetSection.addEventListener("submit", async function(e) {
     });
 
     if (error) throw error;
-
-    if (!data.user) {
-      throw new Error("Password update could not be confirmed.");
-    }
+    if (!data.user) throw new Error("Password update could not be confirmed.");
 
     passwordRecoveryMode = false;
 
@@ -302,12 +438,11 @@ resetSection.addEventListener("submit", async function(e) {
     );
 
     resetSection.reset();
-    showSignedIn(data.user.email);
+    await handleSession({
+      user: data.user
+    });
 
-    showMessage(
-      "Your password has been updated successfully.",
-      "success"
-    );
+    showMessage("Your password has been updated successfully.", "success");
 
   } catch (error) {
     showMessage(error.message || "Password update failed.", "error");
@@ -317,78 +452,199 @@ resetSection.addEventListener("submit", async function(e) {
   }
 });
 
-// Sign out
-document.getElementById("signOut").addEventListener(
-  "click",
-  async function() {
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      showMessage(error.message, "error");
-      return;
+// Call the secure admin-members Edge Function
+async function adminAction(action, extra = {}) {
+  const { data, error } = await supabase.functions.invoke(
+    "admin-members",
+    {
+      body: { action, ...extra }
     }
+  );
 
-    passwordRecoveryMode = false;
-    showLogin();
-    showMessage("You have signed out.", "success");
+  if (error) {
+    let details = error.message || "Request failed";
+    try {
+      const response = await error.context.json();
+      if (response.error) details = response.error;
+    } catch (_) {}
+    throw new Error(details);
+  }
+
+  if (data?.error) throw new Error(data.error);
+
+  return data;
+}
+
+// Invite a member
+document.getElementById("inviteForm").addEventListener(
+  "submit",
+  async function(e) {
+    e.preventDefault();
+
+    const inviteButton = document.getElementById("inviteButton");
+    const email = document.getElementById("inviteEmail").value.trim();
+
+    inviteButton.disabled = true;
+    inviteButton.textContent = "Sending Invitation...";
+    showAdminMessage("Sending invitation...");
+
+    try {
+      const result = await adminAction("invite", { email });
+
+      showAdminMessage(
+        result.message || "Invitation sent successfully.",
+        "success"
+      );
+
+      document.getElementById("inviteEmail").value = "";
+      await loadMembers();
+
+    } catch (error) {
+      showAdminMessage(error.message, "error");
+    } finally {
+      inviteButton.disabled = false;
+      inviteButton.textContent = "Send Invitation";
+    }
   }
 );
 
+// Load team members
+async function loadMembers() {
+  const list = document.getElementById("membersList");
+  list.textContent = "Loading members...";
+
+  try {
+    const result = await adminAction("list");
+
+    list.replaceChildren();
+
+    if (!result.members || result.members.length === 0) {
+      list.textContent = "No team members found.";
+      return;
+    }
+
+    result.members.forEach(member => {
+      const row = document.createElement("div");
+      row.className = "member";
+
+      const info = document.createElement("div");
+      info.className = "member-info";
+
+      const email = document.createElement("strong");
+      email.textContent = member.full_name
+        ? member.full_name + " — " + member.email
+        : member.email || "No email";
+
+      const details = document.createElement("small");
+      details.textContent =
+        "Joined: " + (
+          member.created_at
+            ? new Date(member.created_at).toLocaleDateString()
+            : "Unknown"
+        );
+
+      const status = document.createElement("div");
+      status.className =
+        member.status === "active" ? "status" : "status disabled";
+      status.textContent = "Status: " + (member.status || "unknown");
+
+      info.append(email, details, status);
+
+      const removeButton = document.createElement("button");
+      removeButton.className = "danger";
+      removeButton.type = "button";
+      removeButton.textContent =
+        member.status === "disabled" ? "Removed" : "Remove";
+      removeButton.disabled = member.status === "disabled";
+
+      removeButton.addEventListener("click", async () => {
+        const confirmed = window.confirm(
+          "Remove this member's access? Their previous messages and files will be preserved."
+        );
+
+        if (!confirmed) return;
+
+        removeButton.disabled = true;
+        removeButton.textContent = "Removing...";
+
+        try {
+          const result = await adminAction("remove", {
+            userId: member.id
+          });
+
+          showAdminMessage(
+            result.message || "Member removed successfully.",
+            "success"
+          );
+
+          await loadMembers();
+
+        } catch (error) {
+          showAdminMessage(error.message, "error");
+          removeButton.disabled = false;
+          removeButton.textContent = "Remove";
+        }
+      });
+
+      row.append(info, removeButton);
+      list.appendChild(row);
+    });
+
+  } catch (error) {
+    list.textContent = "Unable to load members: " + error.message;
+  }
+}
+
+document.getElementById("refreshButton").addEventListener(
+  "click",
+  loadMembers
+);
+
+// Sign out from either screen
+async function signOutUser() {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    showMessage(error.message, "error");
+    return;
+  }
+
+  passwordRecoveryMode = false;
+  showLogin();
+  showMessage("You have signed out.", "success");
+}
+
+document.getElementById("signOut").addEventListener("click", signOutUser);
+document.getElementById("adminSignOut").addEventListener("click", signOutUser);
+
 // Handle Supabase authentication events
 supabase.auth.onAuthStateChange((event, session) => {
-
   if (event === "PASSWORD_RECOVERY") {
     passwordRecoveryMode = true;
     showResetPassword();
     return;
   }
 
-  if (event === "INITIAL_SESSION") {
-
+  if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
     if (passwordRecoveryMode) {
-      if (session) {
-        showResetPassword();
-      } else {
-        passwordRecoveryMode = false;
-        showLogin();
-        showMessage(
-          "Recovery session is invalid or expired. Please request a new reset email.",
-          "error"
-        );
-      }
-      return;
-    }
-
-    if (session) {
-      showSignedIn(session.user.email);
-    } else {
-      showLogin();
-    }
-    return;
-  }
-
-  if (event === "SIGNED_IN") {
-
-    if (passwordRecoveryMode && session) {
       showResetPassword();
       return;
     }
 
-    showSignedIn(session?.user?.email);
-    showMessage(
-      "Authentication successful. Your private session is active.",
-      "success"
-    );
+    // Run outside the auth callback to avoid blocking auth operations.
+    setTimeout(() => handleSession(session), 0);
     return;
   }
 
   if (event === "SIGNED_OUT") {
     passwordRecoveryMode = false;
     showLogin();
-    showMessage("You have signed out.", "success");
   }
-
 });
+
+// Initial screen
+showLogin();
+
 </script>
 </body>
 </html>
