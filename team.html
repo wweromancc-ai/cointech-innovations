@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,8 +15,9 @@ h1{text-align:center;font-size:24px}
 .subtitle{text-align:center;color:#9eacc3;font-size:13px;margin:9px 0 24px}
 h2{font-size:19px;margin-bottom:15px}
 label{display:block;margin:15px 0 7px;font-size:13px;color:#d5deed}
-input{width:100%;padding:13px;color:white;background:#0b1424;border:1px solid #30425e;border-radius:9px;outline:none}
-input:focus{border-color:#3b82f6}
+input,textarea{width:100%;padding:13px;color:white;background:#0b1424;border:1px solid #30425e;border-radius:9px;outline:none;font:inherit}
+textarea{resize:vertical;min-height:90px}
+input:focus,textarea:focus{border-color:#3b82f6}
 button{padding:12px 16px;margin-top:12px;color:white;font-weight:bold;font-size:14px;border:0;border-radius:9px;background:linear-gradient(90deg,#2563eb,#0891b2);cursor:pointer}
 button:disabled{opacity:.55;cursor:wait}
 .full{width:100%}
@@ -35,8 +35,19 @@ button:disabled{opacity:.55;cursor:wait}
 .success{display:block;background:#123b30;color:#9cf0ce}
 .error{display:block;background:#48202a;color:#ffc1c8}
 .muted{color:#9eacc3;font-size:13px}
+.chat-panel{background:#0b1424;border:1px solid #263d5c;border-radius:12px;padding:18px;margin:16px 0}
+.chat-messages{height:340px;overflow-y:auto;padding:12px;background:#080f1d;border:1px solid #263750;border-radius:10px}
+.chat-empty{color:#9eacc3;text-align:center;padding:28px 8px;font-size:13px}
+.chat-message{max-width:85%;padding:11px 13px;margin:10px 0;border-radius:12px;background:#1b2b43;overflow-wrap:anywhere}
+.chat-message.mine{margin-left:auto;background:#164e75}
+.chat-meta{font-size:11px;color:#b5c4d9;margin-bottom:6px}
+.chat-body{white-space:pre-wrap;line-height:1.45;font-size:14px}
+.chat-attachment{display:inline-block;margin-top:8px;color:#93d9ff;text-decoration:underline;overflow-wrap:anywhere}
+.chat-compose{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+.chat-compose input[type=file]{padding:9px}
+.chat-hint{font-size:12px;color:#9eacc3;margin-top:7px}
 footer{text-align:center;color:#8393ad;font-size:12px;margin:25px 0}
-@media(max-width:500px){body{padding:12px}.card{padding:20px}}
+@media(max-width:500px){body{padding:12px}.card{padding:20px}.chat-messages{height:300px}.chat-message{max-width:94%}}
 </style>
 </head>
 <body>
@@ -72,14 +83,40 @@ footer{text-align:center;color:#8393ad;font-size:12px;margin:25px 0}
   <button id="passwordSignOut" class="full secondary">Sign Out</button>
 </div>
 
-<div id="memberScreen" class="card" style="display:none">
-  <div class="logo">C</div>
-  <h1>Cointech Innovations</h1>
-  <p class="subtitle">Private Team Assistant</p>
+<div id="memberScreen" class="card wide" style="display:none">
+  <div class="topbar">
+    <div>
+      <h1>Cointech Innovations</h1>
+      <p class="muted">Private Member Workspace</p>
+    </div>
+    <button id="memberSignOut" class="secondary">Sign Out</button>
+  </div>
   <div id="memberMessage" class="notice"></div>
-  <p class="muted">You are signed in successfully.</p>
-  <p id="memberEmail" style="margin-top:12px"></p>
-  <button id="memberSignOut" class="full secondary">Sign Out</button>
+  <div class="panel">
+    <h2>My Account</h2>
+    <p class="muted">Signed in as</p>
+    <p id="memberEmail" style="margin-top:8px"></p>
+  </div>
+  <div class="chat-panel">
+    <div class="topbar">
+      <div>
+        <h2>Private Chat with Admin</h2>
+        <p class="muted">Only you and the administrator can see this conversation.</p>
+      </div>
+      <button id="memberRefreshChat" class="secondary">Refresh</button>
+    </div>
+    <div id="memberChatMessages" class="chat-messages" aria-live="polite">
+      <p class="chat-empty">Loading conversation...</p>
+    </div>
+    <form id="memberChatForm" class="chat-compose">
+      <label for="memberChatText">Message</label>
+      <textarea id="memberChatText" maxlength="10000" placeholder="Write a message..."></textarea>
+      <label for="memberChatFile">Attach a file (PDF, documents, images, etc.)</label>
+      <input id="memberChatFile" type="file">
+      <p class="chat-hint">Maximum file size: 20 MB.</p>
+      <button id="memberSendButton" class="full" type="submit">Send Message</button>
+    </form>
+  </div>
 </div>
 
 <div id="adminScreen" class="card wide" style="display:none">
@@ -115,6 +152,29 @@ footer{text-align:center;color:#8393ad;font-size:12px;margin:25px 0}
     </div>
     <div id="membersList"><p class="muted">Loading members...</p></div>
   </div>
+  <div id="adminChatPanel" class="chat-panel" style="display:none">
+    <div class="topbar">
+      <div>
+        <h2 id="adminChatTitle">Private Member Chat</h2>
+        <p id="adminChatSubtitle" class="muted">Only this member and Admin can see this conversation.</p>
+      </div>
+      <div class="row">
+        <button id="adminRefreshChat" class="secondary">Refresh</button>
+        <button id="closeAdminChat" class="secondary">Close Chat</button>
+      </div>
+    </div>
+    <div id="adminChatMessages" class="chat-messages" aria-live="polite">
+      <p class="chat-empty">Select a member to open a conversation.</p>
+    </div>
+    <form id="adminChatForm" class="chat-compose">
+      <label for="adminChatText">Message</label>
+      <textarea id="adminChatText" maxlength="10000" placeholder="Write a message..."></textarea>
+      <label for="adminChatFile">Attach a file (PDF, documents, images, etc.)</label>
+      <input id="adminChatFile" type="file">
+      <p class="chat-hint">Maximum file size: 20 MB.</p>
+      <button id="adminSendButton" class="full" type="submit">Send Message</button>
+    </form>
+  </div>
 </div>
 
 <footer>© 2026 Cointech Innovations. All rights reserved.</footer>
@@ -122,17 +182,28 @@ footer{text-align:center;color:#8393ad;font-size:12px;margin:25px 0}
 <script>
 const SUPABASE_URL = "https://okhcorducrafjwxvayyr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_463fGGmfbYqAc4fOJMzzOg_MgjnJdjg";
+const ADMIN_USER_ID = "c323b395-60a4-4f8d-a61d-301da3803aa0";
+const CHAT_BUCKET = "team-files";
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 
 let currentUser = null;
 let handlingUserId = null;
+let selectedChatMember = null;
+let chatRefreshTimer = null;
+let memberChatRefreshTimer = null;
+let lastMemberMessageId = null;
+let lastAdminMessageId = null;
 
 function showScreen(name){
   ["login","password","member","admin"].forEach(screen=>{
     $(screen+"Screen").style.display = screen === name ? "block" : "none";
   });
+  stopChatRefresh();
+  if(name === "member") startMemberChatRefresh();
+  if(name !== "admin") $("adminChatPanel").style.display = "none";
 }
 
 function message(id,text,type="success"){
@@ -150,6 +221,8 @@ function clearMessage(id){
 async function signOut(){
   handlingUserId = null;
   currentUser = null;
+  selectedChatMember = null;
+  stopChatRefresh();
   await db.auth.signOut();
   showScreen("login");
 }
@@ -199,6 +272,7 @@ async function handleSession(session){
       $("memberEmail").textContent = session.user.email || "";
       showScreen("member");
       message("memberMessage","You are signed in successfully.");
+      await loadMemberMessages();
     }
   }catch(error){
     handlingUserId = null;
@@ -339,13 +413,22 @@ async function loadMembers(){
       info.appendChild(name);
       info.appendChild(details);
 
+      const actions = document.createElement("div");
+      actions.className = "row";
+
+      const chat = document.createElement("button");
+      chat.textContent = "Open Private Chat";
+      chat.addEventListener("click",()=>openAdminChat(member));
+
       const remove = document.createElement("button");
       remove.className = "danger";
       remove.textContent = "Remove Access";
       remove.addEventListener("click",()=>removeMember(member.id));
 
+      actions.appendChild(chat);
+      actions.appendChild(remove);
       item.appendChild(info);
-      item.appendChild(remove);
+      item.appendChild(actions);
       list.appendChild(item);
     });
   }catch(error){
@@ -390,12 +473,245 @@ async function removeMember(id){
   try{
     await adminRequest("remove",{user_id:id});
     message("adminMessage","Member access has been disabled.");
+    if(selectedChatMember && selectedChatMember.id === id){
+      closeAdminChat();
+    }
     await loadMembers();
   }catch(error){
     message("adminMessage","Remove failed: " + error.message,"error");
   }
 }
 
+function safeFileName(name){
+  return String(name || "attachment").replace(/[^\w.\-() ]/g,"_").slice(0,120) || "attachment";
+}
+
+function formatMessageTime(value){
+  const date = new Date(value);
+  if(Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString();
+}
+
+async function getConversation(otherUserId){
+  if(!currentUser) throw new Error("Please sign in again.");
+  const myId = currentUser.id;
+  const filter = "and(sender_id.eq."+myId+",recipient_id.eq."+otherUserId+"),and(sender_id.eq."+otherUserId+",recipient_id.eq."+myId+")";
+  const {data,error} = await db
+    .from("messages")
+    .select("id,sender_id,recipient_id,body,attachment_path,attachment_name,created_at")
+    .or(filter)
+    .order("created_at",{ascending:true});
+  if(error) throw error;
+  return data || [];
+}
+
+async function renderConversation(containerId,otherUserId,lastIdKey){
+  const container = $(containerId);
+  const rows = await getConversation(otherUserId);
+  const latestId = rows.length ? rows[rows.length-1].id : null;
+  const previousId = lastIdKey === "member" ? lastMemberMessageId : lastAdminMessageId;
+
+  if(latestId === previousId && container.dataset.loaded === "yes") return;
+
+  container.replaceChildren();
+  if(!rows.length){
+    const empty = document.createElement("p");
+    empty.className = "chat-empty";
+    empty.textContent = "No messages yet. Send the first message.";
+    container.appendChild(empty);
+  }else{
+    for(const row of rows){
+      const bubble = document.createElement("div");
+      bubble.className = "chat-message" + (row.sender_id === currentUser.id ? " mine" : "");
+
+      const meta = document.createElement("div");
+      meta.className = "chat-meta";
+      meta.textContent = (row.sender_id === currentUser.id ? "You" : "Admin / Team Member") + " • " + formatMessageTime(row.created_at);
+      bubble.appendChild(meta);
+
+      if(row.body){
+        const body = document.createElement("div");
+        body.className = "chat-body";
+        body.textContent = row.body;
+        bubble.appendChild(body);
+      }
+
+      if(row.attachment_path){
+        const fileLink = document.createElement("a");
+        fileLink.className = "chat-attachment";
+        fileLink.href = "#";
+        fileLink.textContent = "📎 " + (row.attachment_name || "Download attachment");
+        fileLink.addEventListener("click",async event=>{
+          event.preventDefault();
+          fileLink.textContent = "Preparing secure download...";
+          try{
+            const {data,error} = await db.storage.from(CHAT_BUCKET).createSignedUrl(row.attachment_path,60);
+            if(error) throw error;
+            if(!data || !data.signedUrl) throw new Error("Could not create download link.");
+            window.open(data.signedUrl,"_blank","noopener,noreferrer");
+            fileLink.textContent = "📎 " + (row.attachment_name || "Download attachment");
+          }catch(error){
+            fileLink.textContent = "Download failed: " + error.message;
+          }
+        });
+        bubble.appendChild(fileLink);
+      }
+      container.appendChild(bubble);
+    }
+  }
+  container.dataset.loaded = "yes";
+  container.scrollTop = container.scrollHeight;
+  if(lastIdKey === "member") lastMemberMessageId = latestId;
+  else lastAdminMessageId = latestId;
+}
+
+async function uploadChatAttachment(file){
+  if(!file) return null;
+  if(file.size > MAX_FILE_SIZE){
+    throw new Error("File is larger than 20 MB. Please choose a smaller file.");
+  }
+  const cleaned = safeFileName(file.name);
+  const unique = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now()+"-"+Math.random().toString(16).slice(2));
+  const path = currentUser.id + "/" + unique + "-" + cleaned;
+
+  const {error} = await db.storage.from(CHAT_BUCKET).upload(path,file,{
+    cacheControl:"3600",
+    upsert:false,
+    contentType:file.type || "application/octet-stream"
+  });
+  if(error) throw error;
+  return path;
+}
+
+async function sendChatMessage(otherUserId,textId,fileId,buttonId,containerId,lastIdKey){
+  const textValue = $(textId).value.trim();
+  const file = $(fileId).files && $(fileId).files[0];
+  const btn = $(buttonId);
+
+  if(!textValue && !file){
+    message(lastIdKey === "member" ? "memberMessage" : "adminMessage","Write a message or choose a file first.","error");
+    return;
+  }
+  if(!currentUser) throw new Error("Please sign in again.");
+
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+  let uploadedPath = null;
+
+  try{
+    if(file) uploadedPath = await uploadChatAttachment(file);
+
+    const payload = {
+      sender_id:currentUser.id,
+      recipient_id:otherUserId,
+      body:textValue || "",
+      attachment_path:uploadedPath,
+      attachment_name:file ? safeFileName(file.name) : null
+    };
+
+    const {error} = await db.from("messages").insert(payload);
+    if(error){
+      if(uploadedPath){
+        await db.storage.from(CHAT_BUCKET).remove([uploadedPath]);
+      }
+      throw error;
+    }
+
+    $(textId).value = "";
+    $(fileId).value = "";
+    if(lastIdKey === "member") lastMemberMessageId = null;
+    else lastAdminMessageId = null;
+    await renderConversation(containerId,otherUserId,lastIdKey);
+    if(lastIdKey === "member"){
+      message("memberMessage","Message sent successfully.");
+    }else{
+      message("adminMessage","Message sent to " + (selectedChatMember?.email || "member") + ".");
+    }
+  }catch(error){
+    message(lastIdKey === "member" ? "memberMessage" : "adminMessage","Message could not be sent: " + error.message,"error");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "Send Message";
+  }
+}
+
+async function loadMemberMessages(){
+  if(!currentUser || $("memberScreen").style.display === "none") return;
+  try{
+    await renderConversation("memberChatMessages",ADMIN_USER_ID,"member");
+  }catch(error){
+    $("memberChatMessages").textContent = "Unable to load messages: " + error.message;
+  }
+}
+
+function startMemberChatRefresh(){
+  stopChatRefresh();
+  loadMemberMessages();
+  memberChatRefreshTimer = setInterval(loadMemberMessages,10000);
+}
+
+function stopChatRefresh(){
+  if(memberChatRefreshTimer){
+    clearInterval(memberChatRefreshTimer);
+    memberChatRefreshTimer = null;
+  }
+  if(chatRefreshTimer){
+    clearInterval(chatRefreshTimer);
+    chatRefreshTimer = null;
+  }
+}
+
+async function openAdminChat(member){
+  if(!member || !member.id || member.id === currentUser?.id){
+    message("adminMessage","Invalid team member selected.","error");
+    return;
+  }
+  selectedChatMember = member;
+  lastAdminMessageId = null;
+  $("adminChatPanel").style.display = "block";
+  $("adminChatTitle").textContent = "Private Chat: " + (member.full_name || member.email || "Team Member");
+  $("adminChatSubtitle").textContent = member.email || "Only this member and Admin can see this conversation.";
+  $("adminChatMessages").dataset.loaded = "";
+  $("adminChatMessages").innerHTML = '<p class="chat-empty">Loading conversation...</p>';
+  $("adminChatPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  await loadAdminMessages();
+  if(chatRefreshTimer) clearInterval(chatRefreshTimer);
+  chatRefreshTimer = setInterval(loadAdminMessages,10000);
+}
+
+function closeAdminChat(){
+  selectedChatMember = null;
+  if(chatRefreshTimer){
+    clearInterval(chatRefreshTimer);
+    chatRefreshTimer = null;
+  }
+  $("adminChatPanel").style.display = "none";
+  $("adminChatText").value = "";
+  $("adminChatFile").value = "";
+}
+
+async function loadAdminMessages(){
+  if(!selectedChatMember || !currentUser || $("adminChatPanel").style.display === "none") return;
+  try{
+    await renderConversation("adminChatMessages",selectedChatMember.id,"admin");
+  }catch(error){
+    $("adminChatMessages").textContent = "Unable to load messages: " + error.message;
+  }
+}
+
+$("memberChatForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  await sendChatMessage(ADMIN_USER_ID,"memberChatText","memberChatFile","memberSendButton","memberChatMessages","member");
+});
+$("adminChatForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!selectedChatMember) return;
+  await sendChatMessage(selectedChatMember.id,"adminChatText","adminChatFile","adminSendButton","adminChatMessages","admin");
+});
+
+$("memberRefreshChat").addEventListener("click",loadMemberMessages);
+$("adminRefreshChat").addEventListener("click",loadAdminMessages);
+$("closeAdminChat").addEventListener("click",closeAdminChat);
 $("refreshButton").addEventListener("click",loadMembers);
 $("memberSignOut").addEventListener("click",signOut);
 $("adminSignOut").addEventListener("click",signOut);
@@ -405,6 +721,8 @@ db.auth.onAuthStateChange((event,session)=>{
   if(event === "SIGNED_OUT"){
     currentUser = null;
     handlingUserId = null;
+    selectedChatMember = null;
+    stopChatRefresh();
     showScreen("login");
     return;
   }
