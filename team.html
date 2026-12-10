@@ -71,7 +71,6 @@ button:disabled{opacity:.55;cursor:wait}
 .success{display:block;background:#123b30;color:#9cf0ce}
 .error{display:block;background:#48202a;color:#ffc1c8}
 .muted{color:#9eacc3;font-size:13px}
-a{color:#67c5ff}
 footer{text-align:center;color:#8393ad;font-size:12px;margin:25px 0}
 @media(max-width:500px){
   body{padding:12px}
@@ -108,6 +107,32 @@ footer{text-align:center;color:#8393ad;font-size:12px;margin:25px 0}
   </p>
 </div>
 
+<div id="passwordScreen" class="card" style="display:none">
+  <div class="logo">C</div>
+  <h1>Change Your Password</h1>
+  <p class="subtitle">Set a new password before entering the workspace.</p>
+
+  <div id="passwordMessage" class="notice"></div>
+
+  <form id="changePasswordForm">
+    <label for="newPassword">New Password</label>
+    <input id="newPassword" type="password"
+      autocomplete="new-password" minlength="8"
+      placeholder="At least 8 characters" required>
+
+    <label for="confirmPassword">Confirm New Password</label>
+    <input id="confirmPassword" type="password"
+      autocomplete="new-password" minlength="8"
+      placeholder="Enter password again" required>
+
+    <button id="changePasswordButton" class="full" type="submit">
+      Update Password
+    </button>
+  </form>
+
+  <button id="passwordSignOut" class="full secondary">Sign Out</button>
+</div>
+
 <div id="memberScreen" class="card" style="display:none">
   <div class="logo">C</div>
   <h1>Cointech Innovations</h1>
@@ -136,13 +161,19 @@ footer{text-align:center;color:#8393ad;font-size:12px;margin:25px 0}
   </div>
 
   <div class="panel">
-    <h2>Invite Team Member</h2>
-    <p class="muted">Enter the email address of the new team member.</p>
+    <h2>Create Team Member</h2>
+    <p class="muted">Create a new team member account.</p>
+
     <label for="inviteEmail">Member Email</label>
-    <div class="row">
-      <input id="inviteEmail" type="email" placeholder="member@example.com">
-      <button id="inviteButton">Send Invite</button>
-    </div>
+    <input id="inviteEmail" type="email"
+      placeholder="member@example.com" required>
+
+    <label for="invitePassword">Temporary Password</label>
+    <input id="invitePassword" type="password"
+      autocomplete="new-password"
+      placeholder="At least 8 characters" minlength="8" required>
+
+    <button id="inviteButton" class="full">Create Account</button>
   </div>
 
   <div class="panel">
@@ -163,7 +194,7 @@ footer{text-align:center;color:#8393ad;font-size:12px;margin:25px 0}
 
 <script>
 const SUPABASE_URL = "https://okhcorducrafjwxvayyr.supabase.co";
-const SUPABASE_KEY = "sb_publishable_463fGGmfbYqAc4fOJMzzOg_MgjnJdjg";
+const SUPABASE_KEY = "sb_publishable_463fGGmfbYqAc4fOJMzzOg_MgnJdjg";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -173,9 +204,9 @@ let currentUser = null;
 let handlingUserId = null;
 
 function showScreen(name){
-  $("loginScreen").style.display = name === "login" ? "block" : "none";
-  $("memberScreen").style.display = name === "member" ? "block" : "none";
-  $("adminScreen").style.display = name === "admin" ? "block" : "none";
+  ["login","password","member","admin"].forEach(screen=>{
+    $(screen+"Screen").style.display = screen === name ? "block" : "none";
+  });
 }
 
 function message(id,text,type="success"){
@@ -206,6 +237,7 @@ async function handleSession(session){
   }
 
   if(handlingUserId === session.user.id) return;
+
   handlingUserId = session.user.id;
   currentUser = session.user;
 
@@ -229,6 +261,11 @@ async function handleSession(session){
       return;
     }
 
+    if(session.user.user_metadata?.must_change_password === true){
+      showScreen("password");
+      return;
+    }
+
     if(role === "admin"){
       $("adminEmail").textContent = session.user.email || "";
       showScreen("admin");
@@ -236,10 +273,7 @@ async function handleSession(session){
     }else{
       $("memberEmail").textContent = session.user.email || "";
       showScreen("member");
-      message(
-        "memberMessage",
-        "You are signed in. Admin dashboard is not available for this account."
-      );
+      message("memberMessage","You are signed in successfully.");
     }
 
   }catch(error){
@@ -261,18 +295,70 @@ $("loginForm").addEventListener("submit",async e=>{
   btn.disabled = true;
   btn.textContent = "Signing in...";
 
-  const {data,error} = await db.auth.signInWithPassword({email,password});
+  try{
+    const {data,error} = await db.auth.signInWithPassword({email,password});
 
-  btn.disabled = false;
-  btn.textContent = "Sign In";
+    if(error) throw error;
 
-  if(error){
+    handlingUserId = null;
+    await handleSession(data.session);
+
+  }catch(error){
     message("loginMessage",error.message,"error");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "Sign In";
+  }
+});
+
+$("changePasswordForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  clearMessage("passwordMessage");
+
+  const password = $("newPassword").value;
+  const confirm = $("confirmPassword").value;
+  const btn = $("changePasswordButton");
+
+  if(password.length < 8){
+    message("passwordMessage","Password must contain at least 8 characters.","error");
     return;
   }
 
-  handlingUserId = null;
-  await handleSession(data.session);
+  if(password !== confirm){
+    message("passwordMessage","Passwords do not match.","error");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Updating...";
+
+  try{
+    const {data,error} = await db.auth.updateUser({
+      password:password,
+      data:{must_change_password:false}
+    });
+
+    if(error) throw error;
+
+    $("newPassword").value = "";
+    $("confirmPassword").value = "";
+
+    if(!data.user){
+      throw new Error("Password updated, but user session could not be refreshed. Sign in again.");
+    }
+
+    currentUser = data.user;
+    handlingUserId = null;
+
+    const {data:{session}} = await db.auth.getSession();
+    await handleSession(session);
+
+  }catch(error){
+    message("passwordMessage",error.message,"error");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "Update Password";
+  }
 });
 
 $("resetButton").addEventListener("click",async()=>{
@@ -283,14 +369,16 @@ $("resetButton").addEventListener("click",async()=>{
     return;
   }
 
-  const {error} = await db.auth.resetPasswordForEmail(email,{
-    redirectTo:window.location.href
-  });
+  try{
+    const {error} = await db.auth.resetPasswordForEmail(email,{
+      redirectTo:window.location.href
+    });
 
-  if(error){
-    message("loginMessage",error.message,"error");
-  }else{
+    if(error) throw error;
+
     message("loginMessage","Password reset email sent. Please check your inbox.");
+  }catch(error){
+    message("loginMessage",error.message,"error");
   }
 });
 
@@ -307,12 +395,14 @@ async function adminRequest(action,extra={}){
 
   if(error){
     let detail = error.message || "Request failed";
+
     if(error.context && typeof error.context.json === "function"){
       try{
         const body = await error.context.json();
         detail = body.error || body.message || detail;
       }catch(_){}
     }
+
     throw new Error(detail);
   }
 
@@ -347,6 +437,7 @@ async function loadMembers(){
       const info = document.createElement("div");
       const name = document.createElement("strong");
       name.textContent = member.full_name || member.email || member.id;
+
       const details = document.createElement("small");
       details.textContent =
         (member.email || "") + " | " + (member.status || "unknown");
@@ -371,27 +462,38 @@ async function loadMembers(){
 
 $("inviteButton").addEventListener("click",async()=>{
   const email = $("inviteEmail").value.trim();
+  const password = $("invitePassword").value;
   const btn = $("inviteButton");
 
-  if(!email){
-    message("adminMessage","Please enter a member email address.","error");
+  if(!email || !password){
+    message("adminMessage","Enter email and temporary password.","error");
+    return;
+  }
+
+  if(password.length < 8){
+    message("adminMessage","Password must contain at least 8 characters.","error");
     return;
   }
 
   btn.disabled = true;
-  btn.textContent = "Sending...";
+  btn.textContent = "Creating...";
 
   try{
-    await adminRequest("invite",{email});
-    message("adminMessage","Invitation request completed for " + email);
-    $("inviteEmail").value = "";
-    await loadMembers();
-  }catch(error){
-    message("adminMessage","Invite failed: " + error.message,"error");
-  }
+    await adminRequest("create",{email,password});
 
-  btn.disabled = false;
-  btn.textContent = "Send Invite";
+    message("adminMessage","Account created successfully for " + email);
+
+    $("inviteEmail").value = "";
+    $("invitePassword").value = "";
+
+    await loadMembers();
+
+  }catch(error){
+    message("adminMessage","Account creation failed: " + error.message,"error");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "Create Account";
+  }
 });
 
 async function removeMember(id){
@@ -411,6 +513,7 @@ async function removeMember(id){
 $("refreshButton").addEventListener("click",loadMembers);
 $("memberSignOut").addEventListener("click",signOut);
 $("adminSignOut").addEventListener("click",signOut);
+$("passwordSignOut").addEventListener("click",signOut);
 
 db.auth.onAuthStateChange((event,session)=>{
   if(event === "SIGNED_OUT"){
